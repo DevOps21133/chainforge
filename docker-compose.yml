@@ -1,0 +1,27 @@
+version: "3.8"
+
+services:
+  orchestrator:
+    build:
+      context: ./packages/orchestrator
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/data
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - DATABASE_URL=sqlite:///data/chainforge.db
+      - DOCKER_HOST=unix:///var/run/docker.sock
+    depends_on:
+      - webapp
+
+  webapp:
+    build:
+      context: ./packages/webapp
+      dockerfile: Dockerfile
+    ports:
+      - "3000:80"
+
+  # Chain nodes are spawned dynamically by the orchestrator
+  # Each chain gets its own container set via docker-compose templates

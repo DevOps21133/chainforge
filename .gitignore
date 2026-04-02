@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+vendor/
+
+# Build outputs
+dist/
+build/
+out/
+bin/
+*.exe
+
+# Chain engine
+packages/chain-engine/chainforge
+packages/chain-engine/data/
+
+# Contracts
+packages/contracts/cache/
+packages/contracts/out/
+packages/contracts/broadcast/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+*.log
+data/
