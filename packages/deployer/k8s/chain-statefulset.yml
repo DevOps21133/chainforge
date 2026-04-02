@@ -1,0 +1,105 @@
+# Kubernetes StatefulSet for a ChainForge chain node
+# Phase 2: K8s deployment for production scaling
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: cf-node-CHAIN_ID
+  labels:
+    app: chainforge
+    component: node
+    chain-id: "CHAIN_ID"
+spec:
+  serviceName: cf-node-CHAIN_ID
+  replicas: 1
+  selector:
+    matchLabels:
+      app: chainforge
+      component: node
+      chain-id: "CHAIN_ID"
+  template:
+    metadata:
+      labels:
+        app: chainforge
+        component: node
+        chain-id: "CHAIN_ID"
+    spec:
+      containers:
+        - name: node
+          image: chainforge/chain-engine:latest
+          args:
+            - run
+            - --config=/config/chain.json
+            - --datadir=/data
+            - --http.port=8545
+            - --http.addr=0.0.0.0
+            - --ws.port=8546
+            - --ws.addr=0.0.0.0
+          ports:
+            - name: rpc
+              containerPort: 8545
+            - name: ws
+              containerPort: 8546
+            - name: p2p-tcp
+              containerPort: 30303
+              protocol: TCP
+            - name: p2p-udp
+              containerPort: 30303
+              protocol: UDP
+          volumeMounts:
+            - name: config
+              mountPath: /config
+              readOnly: true
+            - name: data
+              mountPath: /data
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "256Mi"
+            limits:
+              cpu: "1000m"
+              memory: "512Mi"
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 8545
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8545
+            initialDelaySeconds: 5
+            periodSeconds: 5
+      volumes:
+        - name: config
+          configMap:
+            name: cf-config-CHAIN_ID
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 10Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cf-node-CHAIN_ID
+  labels:
+    app: chainforge
+    chain-id: "CHAIN_ID"
+spec:
+  type: ClusterIP
+  ports:
+    - name: rpc
+      port: 8545
+      targetPort: 8545
+    - name: ws
+      port: 8546
+      targetPort: 8546
+  selector:
+    app: chainforge
+    component: node
+    chain-id: "CHAIN_ID"

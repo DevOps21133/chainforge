@@ -1,0 +1,26 @@
+# ChainForge Node - Production Dockerfile
+# Builds on the chain-engine binary with embedded genesis
+
+FROM golang:1.22-alpine AS builder
+RUN apk add --no-cache gcc musl-dev linux-headers git
+
+WORKDIR /build
+COPY packages/chain-engine/ .
+RUN go mod download && go build -ldflags="-s -w" -o /chainforge ./cmd/chainforge
+
+FROM alpine:3.19
+RUN apk add --no-cache ca-certificates wget
+
+COPY --from=builder /chainforge /usr/local/bin/chainforge
+
+# Copy genesis and config at build time (or mount at runtime)
+ARG CHAIN_CONFIG_PATH=./config
+COPY ${CHAIN_CONFIG_PATH} /config/
+
+EXPOSE 8545 8546 30303 30303/udp
+
+HEALTHCHECK --interval=10s --timeout=5s --retries=3 \
+    CMD wget -qO- http://localhost:8545 || exit 1
+
+ENTRYPOINT ["chainforge"]
+CMD ["run", "--config", "/config/chain.json", "--datadir", "/data"]

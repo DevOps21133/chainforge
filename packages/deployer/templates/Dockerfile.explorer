@@ -1,0 +1,22 @@
+# Blockscout Explorer - Light configuration for ChainForge chains
+# Uses official Blockscout image with ChainForge-specific env vars
+
+FROM blockscout/blockscout:latest
+
+# These get overridden by docker-compose environment
+ENV ETHEREUM_JSONRPC_VARIANT=geth
+ENV ETHEREUM_JSONRPC_HTTP_URL=http://node:8545
+ENV ETHEREUM_JSONRPC_WS_URL=ws://node:8546
+ENV DATABASE_URL=postgresql://blockscout:blockscout@db:5432/blockscout
+ENV CHAIN_ID=1
+ENV COIN=ETH
+ENV COIN_NAME=Ether
+ENV LOGO=/images/chainforge-logo.svg
+ENV SUBNETWORK=ChainForge
+ENV BLOCK_TRANSFORMER=clique
+
+# Disable features we don't need for MVP
+ENV DISABLE_EXCHANGE_RATES=true
+ENV DISABLE_KNOWN_TOKENS=true
+
+EXPOSE 4000

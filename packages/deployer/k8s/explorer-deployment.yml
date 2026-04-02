@@ -1,0 +1,67 @@
+# Kubernetes Deployment for Blockscout explorer
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cf-explorer-CHAIN_ID
+  labels:
+    app: chainforge
+    component: explorer
+    chain-id: "CHAIN_ID"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: chainforge
+      component: explorer
+      chain-id: "CHAIN_ID"
+  template:
+    metadata:
+      labels:
+        app: chainforge
+        component: explorer
+        chain-id: "CHAIN_ID"
+    spec:
+      containers:
+        - name: explorer
+          image: blockscout/blockscout:latest
+          env:
+            - name: ETHEREUM_JSONRPC_VARIANT
+              value: geth
+            - name: ETHEREUM_JSONRPC_HTTP_URL
+              value: http://cf-node-CHAIN_ID:8545
+            - name: ETHEREUM_JSONRPC_WS_URL
+              value: ws://cf-node-CHAIN_ID:8546
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: cf-explorer-db-CHAIN_ID
+                  key: url
+            - name: CHAIN_ID
+              value: "CHAIN_ID"
+            - name: COIN
+              value: "TOKEN_SYMBOL"
+          ports:
+            - name: http
+              containerPort: 4000
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "500m"
+              memory: "1Gi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cf-explorer-CHAIN_ID
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 4000
+      targetPort: 4000
+  selector:
+    app: chainforge
+    component: explorer
+    chain-id: "CHAIN_ID"

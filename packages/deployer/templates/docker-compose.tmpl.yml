@@ -1,0 +1,76 @@
+# ChainForge Chain Infrastructure Template
+# Variables: CHAIN_ID, CHAIN_NAME, RPC_PORT, WS_PORT, P2P_PORT, EXPLORER_PORT, DATA_DIR, TOKEN_SYMBOL
+
+version: "3.8"
+
+services:
+  ${CHAIN_NAME}-node:
+    image: chainforge/chain-engine:latest
+    container_name: cf-node-${CHAIN_ID}
+    restart: unless-stopped
+    ports:
+      - "${RPC_PORT}:8545"
+      - "${WS_PORT}:8546"
+      - "${P2P_PORT}:30303"
+      - "${P2P_PORT}:30303/udp"
+    volumes:
+      - ${DATA_DIR}/config:/config:ro
+      - ${DATA_DIR}/data:/data
+    command:
+      - run
+      - --config=/config/chain.json
+      - --datadir=/data
+      - --http.port=8545
+      - --http.addr=0.0.0.0
+      - --http.corsdomain=*
+      - --http.vhosts=*
+      - --ws.port=8546
+      - --ws.addr=0.0.0.0
+      - --ws.origins=*
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8545"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+      - chain-net
+
+  ${CHAIN_NAME}-explorer:
+    image: blockscout/blockscout:latest
+    container_name: cf-explorer-${CHAIN_ID}
+    restart: unless-stopped
+    ports:
+      - "${EXPLORER_PORT}:4000"
+    environment:
+      ETHEREUM_JSONRPC_VARIANT: geth
+      ETHEREUM_JSONRPC_HTTP_URL: http://cf-node-${CHAIN_ID}:8545
+      ETHEREUM_JSONRPC_WS_URL: ws://cf-node-${CHAIN_ID}:8546
+      DATABASE_URL: postgresql://blockscout:blockscout@cf-db-${CHAIN_ID}:5432/blockscout
+      CHAIN_ID: "${CHAIN_ID}"
+      COIN: "${TOKEN_SYMBOL}"
+      SUBNETWORK: "${CHAIN_NAME}"
+      BLOCK_TRANSFORMER: clique
+    depends_on:
+      ${CHAIN_NAME}-node:
+        condition: service_healthy
+      ${CHAIN_NAME}-db:
+        condition: service_started
+    networks:
+      - chain-net
+
+  ${CHAIN_NAME}-db:
+    image: postgres:16-alpine
+    container_name: cf-db-${CHAIN_ID}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: blockscout
+      POSTGRES_PASSWORD: blockscout
+      POSTGRES_DB: blockscout
+    volumes:
+      - ${DATA_DIR}/postgres:/var/lib/postgresql/data
+    networks:
+      - chain-net
+
+networks:
+  chain-net:
+    name: cf-network-${CHAIN_ID}
